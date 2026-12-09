@@ -233,7 +233,7 @@ func _update_nearest_npc() -> void:
 	for npc in get_tree().get_nodes_in_group("interactables"):
 		if not is_instance_valid(npc):
 			continue
-		var distance := player.global_position.distance_to(npc.global_position)
+		var distance: float = player.global_position.distance_to(npc.global_position)
 		if distance < best_distance:
 			best_distance = distance
 			nearest_npc = npc
