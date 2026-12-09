@@ -243,7 +243,8 @@ func _update_nearest_npc() -> void:
 		hint_label.text = "WASD — движение · мышь — камера · E — разговор"
 
 func _show_card(card: Dictionary, mode: String) -> void:
-	game_mode = mode
+	if mode in ["intro", "after_camp", "camp_finish"]:
+		game_mode = mode
 	current_overlay_action = mode
 	player.can_move = false
 	overlay.visible = true
@@ -300,6 +301,7 @@ func _start_camp() -> void:
 	_update_camp_hud()
 
 func _update_camp_hud() -> void:
+	day_button.visible = true
 	status_label.text = "ЛАГЕРЬ · ДЕНЬ %d ИЗ 14" % camp_day
 	var weekend := camp_day in [6, 7, 13, 14]
 	phone_button.visible = weekend
