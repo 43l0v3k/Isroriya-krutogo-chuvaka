@@ -23,6 +23,7 @@ var cutscene_index: int = 0
 var relationship_choice: String = ""
 var speaker_quest_stage: int = 0
 var cucumber_quest_stage: int = 0
+var lollipop_quest_stage: int = 0
 var bike_mode: bool = false
 var current_overlay_action: String = "cutscene"
 
@@ -409,7 +410,22 @@ func _interact_npc(npc_id: String) -> void:
 		"eggplant":
 			_show_dialogue("Клан баклажанов", "Своих не бросаем, но чужие вещи брать нельзя. Разберись с кланом огурцов по-честному.")
 		"shop":
-			_show_dialogue("Магазин", "Это пока макет магазина. Позже здесь появятся покупки, товары и система небольшого бизнеса.")
+			if lollipop_quest_stage == 0:
+				lollipop_quest_stage = 1
+				_show_dialogue("Магазин", "Кажется, ты забыл оплатить чупа-чупс. Лучше исправить эту историю.")
+			elif lollipop_quest_stage == 1:
+				lollipop_quest_stage = 2
+				_show_dialogue("Магазин", "Спасибо, что признал ошибку и решил оплатить покупку. Вопрос закрыт.")
+			else:
+				_show_dialogue("Магазин", "Покупки оплачены. Добро пожаловать!")
+		"speaker":
+			if speaker_quest_stage < 2:
+				_show_dialogue("Колонка", "Это та самая колонка. Сначала выясни, что знают Арсений и Игорь.")
+			elif speaker_quest_stage == 2:
+				speaker_quest_stage = 3
+				_show_dialogue("Колонка", "Колонка возвращена. История с пропажей наконец-то закончилась.")
+			else:
+				_show_dialogue("Колонка", "Колонка снова у тебя. Береги свои вещи.")
 		_:
 			_show_dialogue("Сосед", "Привет! Рад знакомству.")
 
@@ -519,6 +535,7 @@ func _build_south() -> void:
 	_add_npc("cucumber", "Клан огурцов", Vector3(13, 0, -2), Color(0.3, 0.7, 0.3))
 	_add_npc("eggplant", "Клан баклажанов", Vector3(-14, 0, -1), Color(0.48, 0.25, 0.62))
 	_add_npc("shop", "Магазин", Vector3(15, 0, 10), Color(0.9, 0.8, 0.35))
+	_add_npc("speaker", "Колонка", Vector3(9, 0, 8), Color(0.15, 0.15, 0.18))
 	_add_trees()
 
 func _add_npc(npc_id: String, display_name: String, pos: Vector3, tint: Color) -> void:
