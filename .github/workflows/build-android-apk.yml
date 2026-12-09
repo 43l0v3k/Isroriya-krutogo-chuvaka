@@ -44,8 +44,10 @@ jobs:
           unzip -q godot.zip
           sudo install -m 0755 Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O templates.tpz
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
-          unzip -oq templates.tpz -d "$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable" "$RUNNER_TEMP/godot-templates"
+          unzip -oq templates.tpz -d "$RUNNER_TEMP/godot-templates"
+          mv "$RUNNER_TEMP/godot-templates/templates/"* "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
 
       - name: Configure Godot Android paths and debug key
         run: |
