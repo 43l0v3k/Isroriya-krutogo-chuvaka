@@ -9,6 +9,7 @@ var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravi
 var camera_pivot: Node3D
 var camera: Camera3D
 var can_move: bool = false
+var riding_bike: bool = false
 
 func _ready() -> void:
 	camera_pivot = get_node_or_null("CameraPivot")
@@ -17,7 +18,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if not can_move:
-		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 8.0 * delta)
+		velocity.x = move_toward(velocity.x, 0.0, current_speed * 8.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 8.0 * delta)
 		if not is_on_floor():
 			velocity.y -= gravity * delta
@@ -30,6 +31,7 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("jump"):
 			velocity.y = jump_velocity
 
+	var current_speed := walk_speed * (1.7 if riding_bike else 1.0)
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := Vector3.ZERO
 	if camera_pivot:
@@ -40,8 +42,8 @@ func _physics_process(delta: float) -> void:
 	direction = direction.normalized()
 
 	if direction.length() > 0.01:
-		velocity.x = direction.x * walk_speed
-		velocity.z = direction.z * walk_speed
+		velocity.x = direction.x * current_speed
+		velocity.z = direction.z * current_speed
 		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 10.0)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 8.0 * delta)
