@@ -39,7 +39,17 @@ jobs:
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platform-tools"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-34"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "build-tools;34.0.0"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "cmake;3.10.2.4988404"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "ndk;23.2.8568313"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -f "$ANDROID_HOME/platforms/android-34/android.jar"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/zipalign"
+          test -d "$ANDROID_HOME/ndk/23.2.8568313"
+          test -x "$ANDROID_HOME/cmake/3.10.2.4988404/bin/cmake"
 
       - name: Install Godot 4.3 and export templates
         run: |
