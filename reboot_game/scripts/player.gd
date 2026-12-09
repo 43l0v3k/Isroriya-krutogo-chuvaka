@@ -12,8 +12,8 @@ var can_move: bool = false
 var riding_bike: bool = false
 
 func _ready() -> void:
-	camera_pivot = get_node_or_null("CameraPivot")
-	camera = get_node_or_null("CameraPivot/Camera3D")
+	camera_pivot = get_node_or_null("CameraPivot") as Node3D
+	camera = get_node_or_null("CameraPivot/Camera3D") as Camera3D
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _physics_process(delta: float) -> void:
