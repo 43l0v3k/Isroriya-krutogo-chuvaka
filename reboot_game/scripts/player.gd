@@ -18,7 +18,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if not can_move:
-		velocity.x = move_toward(velocity.x, 0.0, current_speed * 8.0 * delta)
+		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 8.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 8.0 * delta)
 		if not is_on_floor():
 			velocity.y -= gravity * delta
@@ -46,8 +46,8 @@ func _physics_process(delta: float) -> void:
 		velocity.z = direction.z * current_speed
 		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 10.0)
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 8.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 8.0 * delta)
+		velocity.x = move_toward(velocity.x, 0.0, current_speed * 8.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, current_speed * 8.0 * delta)
 
 	move_and_slide()
 
