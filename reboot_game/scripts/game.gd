@@ -3,7 +3,7 @@ extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 
 var world_root: Node3D
-var player: CharacterBody3D
+var player
 var ui_layer: CanvasLayer
 var status_label: Label
 var hint_label: Label
