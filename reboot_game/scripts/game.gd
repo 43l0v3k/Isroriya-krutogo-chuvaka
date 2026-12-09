@@ -14,6 +14,7 @@ var overlay_text: Label
 var overlay_button: Button
 var day_button: Button
 var phone_button: Button
+var bike_button: Button
 var interact_button: Button
 var nearest_npc: Node3D
 var game_mode: String = "intro"
@@ -22,12 +23,30 @@ var cutscene_index: int = 0
 var relationship_choice: String = ""
 var speaker_quest_stage: int = 0
 var cucumber_quest_stage: int = 0
+var bike_mode: bool = false
 var current_overlay_action: String = "cutscene"
 
 var intro_cards: Array[Dictionary] = [
 	{"title":"Переезд на юг","text":"Демьян вместе с папой едет в Краснодар перевезти вещи. За окном постепенно меняются пейзажи. Это пока только поездка — новая жизнь начнётся позже."},
 	{"title":"Снова дома","text":"После поездки Демьян возвращается домой. Впереди — сборы и отъезд в детский лагерь вместе с друзьями-боксёрами."},
 	{"title":"Дорога в лагерь","text":"Демьян приезжает в лагерь. Начинаются четырнадцать игровых дней. Телефон пока недоступен."}
+]
+
+var camp_day_events: Array[String] = [
+	"Знакомство с лагерем и распределение по комнатам.",
+	"Первое общее мероприятие и знакомство с отрядом.",
+	"Командное задание на территории лагеря.",
+	"Спортивный день и общение с друзьями-боксёрами.",
+	"Подготовка небольшого выступления отряда.",
+	"Выходной вечер. Можно позвонить маме.",
+	"Выходной день и спокойный отдых. Вечером доступен звонок маме.",
+	"Новая неделя: командная игра и задание от вожатого.",
+	"Поиск подсказок для лагерного конкурса.",
+	"День отрядных соревнований.",
+	"Общее мероприятие и разговор с друзьями.",
+	"Подготовка к завершению смены.",
+	"Выходной вечер. Можно позвонить маме.",
+	"Последний день лагеря, итоговое мероприятие и грамота."
 ]
 
 var after_camp_cards: Array[Dictionary] = [
@@ -133,10 +152,15 @@ func _build_ui() -> void:
 	day_button.pressed.connect(_on_advance_day)
 	right_panel.add_child(day_button)
 	phone_button = Button.new()
-	phone_button.text = "Позвонить маме"
+	phone_button.text = "YPhone"
 	phone_button.pressed.connect(_on_phone_call)
 	right_panel.add_child(phone_button)
 	phone_button.visible = false
+	bike_button = Button.new()
+	bike_button.text = "Велосипед: сесть"
+	bike_button.pressed.connect(_toggle_bike)
+	right_panel.add_child(bike_button)
+	bike_button.visible = false
 
 	interact_button = Button.new()
 	interact_button.text = "E — взаимодействовать"
@@ -196,7 +220,9 @@ func _process(_delta: float) -> void:
 		if game_mode == "camp":
 			_update_camp_hud()
 		else:
-			phone_button.visible = false
+			phone_button.visible = true
+			phone_button.text = "YPhone"
+			bike_button.visible = true
 	else:
 		interact_button.visible = false
 
@@ -226,6 +252,7 @@ func _show_card(card: Dictionary, mode: String) -> void:
 	overlay_button.text = "Продолжить"
 	day_button.visible = false
 	phone_button.visible = false
+	bike_button.visible = false
 	interact_button.visible = false
 	status_label.text = "ИСТОРИЯ КРУТОГО ЧУВАКА"
 	story_label.text = "Сюжетная сцена"
@@ -277,9 +304,11 @@ func _update_camp_hud() -> void:
 	var weekend := camp_day in [6, 7, 13, 14]
 	phone_button.visible = weekend
 	if weekend:
-		story_label.text = "Выходной вечер: теперь можно позвонить маме. Заверши день, когда будешь готов."
+		phone_button.text = "Позвонить маме"
+		story_label.text = "День %d: %s Вечером можно позвонить маме." % [camp_day, camp_day_events[camp_day - 1]]
 	else:
-		story_label.text = "Телефона нет. Исследуй лагерь и общайся с ребятами."
+		phone_button.text = "Телефон недоступен"
+		story_label.text = "День %d: %s Телефона пока нет." % [camp_day, camp_day_events[camp_day - 1]]
 
 func _on_advance_day() -> void:
 	if game_mode != "camp":
@@ -295,6 +324,8 @@ func _on_advance_day() -> void:
 func _on_phone_call() -> void:
 	if game_mode == "camp" and camp_day in [6, 7, 13, 14]:
 		_show_card({"title":"Звонок маме","text":"Демьян звонит маме и рассказывает, как проходит лагерная смена. После разговора можно продолжить вечер."}, "phone")
+	elif game_mode == "free_roam":
+		_show_card({"title":"YPhone","text":"Главный экран телефона (пока интерфейс-заглушка):\n\n• Карта района\n• Сообщения и контакты\n• Камера\n• Объявления\n• Настройки\n\nВ следующих версиях приложения получат работающие экраны."}, "phone")
 
 func _finish_camp() -> void:
 	game_mode = "camp_finish"
@@ -308,12 +339,25 @@ func _start_free_roam() -> void:
 	_build_world("south")
 	player.global_position = Vector3(0, 0.2, 7)
 	player.can_move = true
+	bike_mode = false
+	player.riding_bike = false
 	overlay.visible = false
 	day_button.visible = false
-	phone_button.visible = false
+	phone_button.visible = true
+	phone_button.text = "YPhone"
+	bike_button.visible = true
+	bike_button.text = "Велосипед: сесть"
 	status_label.text = "ЮЖНЫЙ · СВОБОДНОЕ ИССЛЕДОВАНИЕ"
 	story_label.text = "Главная история начинается. Поговори с одноклассниками и выясни, куда пропала колонка."
 	hint_label.text = "WASD — движение · мышь — камера · E — взаимодействие"
+
+func _toggle_bike() -> void:
+	if game_mode != "free_roam":
+		return
+	bike_mode = not bike_mode
+	player.riding_bike = bike_mode
+	bike_button.text = "Слезть с велосипеда" if bike_mode else "Велосипед: сесть"
+	story_label.text = "Режим велосипеда включён (пока без 3D-модели)." if bike_mode else "Ты идёшь пешком."
 
 func _on_interact_button() -> void:
 	if game_mode == "camp":
@@ -355,8 +399,11 @@ func _interact_npc(npc_id: String) -> void:
 			if cucumber_quest_stage == 0:
 				cucumber_quest_stage = 1
 				_show_dialogue("Клан огурцов", "Так это ты взял нашу вещь? Давай спокойно разберёмся и верни то, что не твоё.")
+			elif cucumber_quest_stage == 1:
+				cucumber_quest_stage = 2
+				_show_dialogue("Клан огурцов", "Ладно, ты признал ошибку и вернул вещь. Попробуем закончить спор мирно.")
 			else:
-				_show_dialogue("Клан огурцов", "Спасибо, что решил исправить ситуацию. Может, теперь будет перемирие.")
+				_show_dialogue("Клан огурцов", "Похоже, теперь можно жить без ссор. Перемирие!")
 		"eggplant":
 			_show_dialogue("Клан баклажанов", "Своих не бросаем, но чужие вещи брать нельзя. Разберись с кланом огурцов по-честному.")
 		"shop":
