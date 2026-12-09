@@ -70,10 +70,21 @@ jobs:
         run: |
           godot --headless --editor --path reboot_game --quit
 
+      - name: Inspect Android export configuration
+        run: |
+          echo "=== Godot editor settings ==="
+          cat "$HOME/.config/godot/editor_settings-4.tres"
+          echo "=== Android SDK packages ==="
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --list_installed | grep -E "platform-tools|platforms;android-34|build-tools;34.0.0|cmake;3.10.2.4988404|ndk;23.2.8568313"
+          echo "=== Debug keystore ==="
+          ls -l "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH"
+          echo "=== adb and zipalign ==="
+          ls -l "$ANDROID_HOME/platform-tools/adb" "$ANDROID_HOME/build-tools/34.0.0/zipalign"
+
       - name: Export debug APK
         run: |
           mkdir -p reboot_game/build
-          godot --headless --path reboot_game --export-debug "Android" reboot_game/build/istoriya-krutogo-chuvaka-debug.apk
+          godot --headless --verbose --path reboot_game --export-debug "Android" reboot_game/build/istoriya-krutogo-chuvaka-debug.apk
           test -s reboot_game/build/istoriya-krutogo-chuvaka-debug.apk
 
       - name: Upload APK
