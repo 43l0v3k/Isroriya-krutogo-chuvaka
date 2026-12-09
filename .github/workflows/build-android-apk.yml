@@ -94,7 +94,7 @@ jobs:
       - name: Export debug APK
         run: |
           mkdir -p reboot_game/build
-          godot --headless --verbose --path reboot_game --export-debug "Android" reboot_game/build/istoriya-krutogo-chuvaka-debug.apk
+          godot --headless --verbose --path reboot_game --export-debug "Android" build/istoriya-krutogo-chuvaka-debug.apk
           test -s reboot_game/build/istoriya-krutogo-chuvaka-debug.apk
 
       - name: Upload APK
