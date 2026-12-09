@@ -1,0 +1,32 @@
+name: Godot prototype check
+
+on:
+  push:
+    branches:
+      - reboot/first-draft
+    paths:
+      - "reboot_game/**"
+      - ".github/workflows/godot-prototype-check.yml"
+  pull_request:
+    paths:
+      - "reboot_game/**"
+      - ".github/workflows/godot-prototype-check.yml"
+
+jobs:
+  import-and-run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.3
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+
+      - name: Import project and parse resources
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path reboot_game --quit
+
+      - name: Launch main scene headlessly
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path reboot_game --quit-after 5
