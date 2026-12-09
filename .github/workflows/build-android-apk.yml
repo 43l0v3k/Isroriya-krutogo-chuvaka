@@ -1,0 +1,33 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - reboot/first-draft
+    paths:
+      - "reboot_game/**"
+      - ".github/workflows/build-android-apk.yml"
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Export debug APK
+        run: |
+          mkdir -p reboot_game/build
+          godot --headless --path reboot_game --editor --quit
+          godot --headless --path reboot_game --export-debug "Android" reboot_game/build/istoriya-krutogo-chuvaka-debug.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: istoriya-krutogo-chuvaka-android-debug
+          path: reboot_game/build/istoriya-krutogo-chuvaka-debug.apk
+          if-no-files-found: error
+          retention-days: 14
