@@ -569,7 +569,7 @@ func _build_apartment_tower(origin: Vector3, floors: int, wall_color: Color) -> 
 			if column in [1, 3] and floor_index > 0:
 				_add_box(world_root, "BalconyFloor_%d_%d" % [floor_index, column], Vector3(x, y - 0.85, origin.z - 6.8), Vector3(2.4, 0.16, 1.5), Color(0.67, 0.66, 0.62), false)
 				_add_box(world_root, "BalconyRail_%d_%d" % [floor_index, column], Vector3(x, y - 0.25, origin.z - 7.48), Vector3(2.3, 0.9, 0.12), Color(0.72, 0.74, 0.72), false)
-		_add_box(world_root, "EntranceDoor_%d" % floor_index, Vector3(origin.x, 1.1, origin.z - 6.12), Vector3(1.4, 2.2, 0.14), Color(0.25, 0.20, 0.16), false)
+	_add_box(world_root, "TowerEntranceDoor", Vector3(origin.x, 1.1, origin.z - 6.12), Vector3(1.4, 2.2, 0.14), Color(0.25, 0.20, 0.16), false)
 	_add_box(world_root, "TowerEntranceCanopy", origin + Vector3(0, 2.7, -6.9), Vector3(4.5, 0.25, 1.8), Color(0.45, 0.45, 0.43), false)
 
 func _add_tree_at(pos: Vector3) -> void:
