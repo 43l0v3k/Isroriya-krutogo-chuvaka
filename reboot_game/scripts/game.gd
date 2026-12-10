@@ -80,6 +80,7 @@ func _setup_input() -> void:
 	_add_key_action("move_left", KEY_A)
 	_add_key_action("move_right", KEY_D)
 	_add_key_action("jump", KEY_SPACE)
+	_add_key_action("sprint", KEY_SHIFT)
 	_add_key_action("interact", KEY_E)
 	_add_key_action("move_forward", KEY_UP)
 	_add_key_action("move_back", KEY_DOWN)
@@ -105,16 +106,7 @@ func _build_player() -> void:
 	collider.position.y = 0.9
 	player.add_child(collider)
 
-	var body_mesh := MeshInstance3D.new()
-	var capsule_mesh := CapsuleMesh.new()
-	capsule_mesh.radius = 0.38
-	capsule_mesh.height = 1.75
-	body_mesh.mesh = capsule_mesh
-	body_mesh.position.y = 0.9
-	var body_material := StandardMaterial3D.new()
-	body_material.albedo_color = Color(0.18, 0.34, 0.78)
-	body_mesh.material_override = body_material
-	player.add_child(body_mesh)
+	_build_humanoid_visual(player, Color(0.12, 0.28, 0.62), true)
 
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
@@ -122,8 +114,9 @@ func _build_player() -> void:
 	player.add_child(pivot)
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
-	camera.position = Vector3(0.0, 1.0, 5.0)
-	camera.rotation.x = deg_to_rad(-10.0)
+	camera.position = Vector3(0.0, 1.35, 5.6)
+	camera.rotation.x = 0.0
+	camera.fov = 72.0
 	camera.current = true
 	pivot.add_child(camera)
 	add_child(player)
@@ -155,6 +148,15 @@ func _build_ui() -> void:
 	right_panel.position = Vector2(-210, 18)
 	right_panel.custom_minimum_size = Vector2(190, 0)
 	ui_layer.add_child(right_panel)
+
+	var camera_less := Button.new()
+	camera_less.text = "Камера −"
+	camera_less.pressed.connect(func(): player.adjust_camera_sensitivity(-0.0005))
+	right_panel.add_child(camera_less)
+	var camera_more := Button.new()
+	camera_more.text = "Камера +"
+	camera_more.pressed.connect(func(): player.adjust_camera_sensitivity(0.0005))
+	right_panel.add_child(camera_more)
 
 	day_button = Button.new()
 	day_button.text = "Завершить день"
@@ -535,12 +537,20 @@ func _create_environment() -> void:
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.72, 0.78, 0.86)
-	environment.ambient_light_energy = 0.8
+	environment.ambient_light_energy = 0.95
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = 1.08
+	environment.tonemap_white = 5.0
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.68, 0.75, 0.82)
+	environment.fog_density = 0.0018
 	world_env.environment = environment
 	world_root.add_child(world_env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -30, 0)
-	sun.light_energy = 1.15
+	sun.light_energy = 1.35
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 90.0
 	world_root.add_child(sun)
 
 func _build_camp() -> void:
@@ -685,27 +695,74 @@ func _add_npc(npc_id: String, display_name: String, pos: Vector3, tint: Color) -
 	npc.add_to_group("interactables")
 	npc.set_meta("npc_id", npc_id)
 	npc.set_meta("display_name", display_name)
-	var body := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.35
-	capsule.height = 1.55
-	body.mesh = capsule
-	body.position.y = 0.78
+	_build_humanoid_visual(npc, tint, false)
+	world_root.add_child(npc)
+
+
+func _build_humanoid_visual(parent: Node3D, shirt_color: Color, is_player: bool) -> void:
+	var visual := Node3D.new()
+	visual.name = "HumanoidVisual"
+	parent.add_child(visual)
+	var skin := Color(0.78, 0.59, 0.45)
+	var pants := Color(0.12, 0.14, 0.19) if is_player else shirt_color.darkened(0.48)
+	var hair := Color(0.10, 0.075, 0.055) if is_player else Color(0.16, 0.12, 0.09)
+	_add_capsule_part(visual, "Torso", 0.52, 0.78, Vector3(0, 1.05, 0), shirt_color)
+	_add_box_part(visual, "JacketFront", Vector3(0, 1.12, -0.19), Vector3(0.48, 0.52, 0.08), shirt_color.lightened(0.12))
+	_add_capsule_part(visual, "Neck", 0.12, 0.22, Vector3(0, 1.58, 0), skin)
+	_add_sphere_part(visual, "Head", 0.25, Vector3(0, 1.83, 0), skin)
+	_add_sphere_part(visual, "Hair", 0.255, Vector3(0, 1.98, 0.015), hair)
+	_add_box_part(visual, "HairFringe", Vector3(0, 1.88, -0.205), Vector3(0.34, 0.13, 0.12), hair)
+	for side in [-1.0, 1.0]:
+		var leg_x := side * 0.14
+		_add_capsule_part(visual, "Leg", 0.105, 0.62, Vector3(leg_x, 0.43, 0), pants)
+		_add_box_part(visual, "Shoe", Vector3(leg_x, 0.12, -0.07), Vector3(0.22, 0.16, 0.38), Color(0.88, 0.87, 0.82) if is_player else Color(0.18, 0.17, 0.16))
+		var arm := _add_capsule_part(visual, "Arm", 0.095, 0.58, Vector3(side * 0.34, 1.10, 0), shirt_color.darkened(0.08))
+		arm.rotation.z = side * deg_to_rad(-9.0)
+		_add_sphere_part(visual, "Hand", 0.105, Vector3(side * 0.37, 0.78, 0), skin)
+	if is_player:
+		_add_box_part(visual, "Hood", Vector3(0, 1.52, 0.13), Vector3(0.36, 0.30, 0.18), shirt_color.darkened(0.22))
+
+func _add_capsule_part(parent: Node3D, part_name: String, radius: float, height: float, pos: Vector3, tint: Color) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = part_name
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	part.mesh = mesh
+	part.position = pos
 	var material := StandardMaterial3D.new()
 	material.albedo_color = tint
-	body.material_override = material
-	npc.add_child(body)
-	var head := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.25
-	sphere.height = 0.5
-	head.mesh = sphere
-	head.position.y = 1.72
-	var head_material := StandardMaterial3D.new()
-	head_material.albedo_color = Color(0.88, 0.72, 0.59)
-	head.material_override = head_material
-	npc.add_child(head)
-	world_root.add_child(npc)
+	material.roughness = 0.82
+	part.material_override = material
+	parent.add_child(part)
+	return part
+
+func _add_sphere_part(parent: Node3D, part_name: String, radius: float, pos: Vector3, tint: Color) -> void:
+	var part := MeshInstance3D.new()
+	part.name = part_name
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	part.mesh = mesh
+	part.position = pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.9
+	part.material_override = material
+	parent.add_child(part)
+
+func _add_box_part(parent: Node3D, part_name: String, pos: Vector3, box_size: Vector3, tint: Color) -> void:
+	var part := MeshInstance3D.new()
+	part.name = part_name
+	var mesh := BoxMesh.new()
+	mesh.size = box_size
+	part.mesh = mesh
+	part.position = pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.82
+	part.material_override = material
+	parent.add_child(part)
 
 func _add_trees() -> void:
 	for i in range(8):
