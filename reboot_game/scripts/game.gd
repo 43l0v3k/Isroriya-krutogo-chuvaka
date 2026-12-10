@@ -30,7 +30,7 @@ var current_overlay_action: String = "cutscene"
 var intro_cards: Array[Dictionary] = [
 	{"title":"Переезд на юг","text":"Демьян вместе с папой едет в Краснодар перевезти вещи. За окном постепенно меняются пейзажи. Это пока только поездка — новая жизнь начнётся позже."},
 	{"title":"Снова дома","text":"После поездки Демьян возвращается домой. Впереди — сборы и отъезд в детский лагерь вместе с друзьями-боксёрами."},
-	{"title":"Дорога в лагерь","text":"Демьян приезжает в лагерь. Начинаются четырнадцать игровых дней. Телефон пока недоступен."}
+	{"title":"Дорога в лагерь","text":"Демьян приезжает в лагерь «Эллада» в селе Пляхо. Начинаются четырнадцать игровых дней. Телефон пока недоступен."}
 ]
 
 var camp_day_events: Array[String] = [
@@ -297,13 +297,13 @@ func _start_camp() -> void:
 	overlay.visible = false
 	day_button.visible = true
 	phone_button.visible = false
-	status_label.text = "ЛАГЕРЬ · ДЕНЬ 1 ИЗ 14"
+	status_label.text = "ЭЛЛАДА · ДЕНЬ 1 ИЗ 14"
 	story_label.text = "Познакомься с лагерем и выполни небольшие задания. Телефон пока недоступен."
 	_update_camp_hud()
 
 func _update_camp_hud() -> void:
 	day_button.visible = true
-	status_label.text = "ЛАГЕРЬ · ДЕНЬ %d ИЗ 14" % camp_day
+	status_label.text = "ЭЛЛАДА · ДЕНЬ %d ИЗ 14" % camp_day
 	var weekend := camp_day in [6, 7, 13, 14]
 	phone_button.visible = weekend
 	if weekend:
