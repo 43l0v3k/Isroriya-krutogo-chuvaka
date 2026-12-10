@@ -14,6 +14,8 @@ namespace Istoriya.UnityGame
         public bool HasApartment { get; private set; }
         public bool HasBicycle { get; private set; }
         public bool SpeakerQuestDone { get; private set; }
+        public bool MetArina { get; private set; }
+        public bool MetSofia { get; private set; }
         public string LastChoice { get; private set; } = "Пока не выбрано";
         public string Notice { get; private set; } = "Добро пожаловать в Южный";
         private float noticeTimer;
@@ -52,7 +54,6 @@ namespace Istoriya.UnityGame
             var body = car.AddComponent<Rigidbody>();
             body.mass = 1100;
             body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
-            car.AddComponent<BoxCollider>();
             car.AddComponent<VehicleController>();
             car.AddComponent<Interactable>().Configure("Сесть за руль", () => player.ToggleVehicle(car.GetComponent<VehicleController>()));
         }
@@ -102,10 +103,10 @@ namespace Istoriya.UnityGame
                     } else Show("Игорь: давай без старых разборок.");
                     break;
                 case "Арина":
-                    ArinaTrust += 1; Show("Арина: спасибо, что зашёл. Может, прогуляемся?");
+                    MetArina = true; ArinaTrust += 1; Show("Арина: спасибо, что зашёл. Может, прогуляемся?");
                     break;
                 case "София":
-                    SofiaTrust += 1; Show("София: давно хотела с тобой поговорить.");
+                    MetSofia = true; SofiaTrust += 1; Show("София: давно хотела с тобой поговорить.");
                     break;
                 case "Продавец":
                     Show("Магазин: работа на сегодня — помочь с доставкой. Нажми E ещё раз у стойки.");
@@ -177,7 +178,7 @@ namespace Istoriya.UnityGame
             {
                 GUI.Box(new Rect(Screen.width / 2 - 300, Screen.height - 105, 600, 70), Notice);
             }
-            GUI.Label(new Rect(20, Screen.height - 32, 800, 24), "WASD — движение   Мышь — камера   E — действие   F — транспорт   F5 — сохранить   F9 — загрузить");
+            if (MetArina && MetSofia && LastChoice == "Пока не выбрано")\n            {\n                GUI.Box(new Rect(Screen.width / 2 - 210, 145, 420, 108), "С кем хочешь провести больше времени?");\n                if (GUI.Button(new Rect(Screen.width / 2 - 190, 185, 180, 48), "Пойти с Ариной")) ChooseRelationship("Арина");\n                if (GUI.Button(new Rect(Screen.width / 2 + 10, 185, 180, 48), "Пойти с Софией")) ChooseRelationship("София");\n            }\n            GUI.Label(new Rect(20, Screen.height - 32, 900, 24), "WASD — движение   Shift — бег   Мышь — камера   E — действие   F — выйти из машины   F5/F9 — сохранение");
         }
     }
 }
