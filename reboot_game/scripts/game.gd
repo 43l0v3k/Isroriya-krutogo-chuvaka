@@ -208,6 +208,7 @@ func _build_ui() -> void:
 	_add_touch_button("↓", Vector2(22, -88), "move_back")
 	_add_touch_button("←", Vector2(112, -88), "move_left")
 	_add_touch_button("→", Vector2(202, -88), "move_right")
+	_add_touch_button("БЕГ", Vector2(-158, -88), "sprint", true)
 	_add_touch_button("ПРЫЖОК", Vector2(-158, -178), "jump", true)
 
 func _add_touch_button(caption: String, offset: Vector2, action_name: String, right_side: bool = false) -> void:
