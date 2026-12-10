@@ -27,6 +27,7 @@ var speaker_quest_stage: int = 0
 var cucumber_quest_stage: int = 0
 var lollipop_quest_stage: int = 0
 var bike_mode: bool = false
+var bike_visual: Node3D
 var current_overlay_action: String = "cutscene"
 
 var intro_cards: Array[Dictionary] = [
@@ -107,6 +108,7 @@ func _build_player() -> void:
 	player.add_child(collider)
 
 	_build_humanoid_visual(player, Color(0.12, 0.28, 0.62), true)
+	bike_visual = _build_bicycle_visual(player)
 
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
@@ -382,8 +384,10 @@ func _toggle_bike() -> void:
 		return
 	bike_mode = not bike_mode
 	player.riding_bike = bike_mode
+	if bike_visual:
+		bike_visual.visible = bike_mode
 	bike_button.text = "Слезть с велосипеда" if bike_mode else "Велосипед: сесть"
-	story_label.text = "Режим велосипеда включён (пока без 3D-модели)." if bike_mode else "Ты идёшь пешком."
+	story_label.text = "Ты едешь на велосипеде. Камера и скорость переключены." if bike_mode else "Ты идёшь пешком."
 
 func _on_interact_button() -> void:
 	if game_mode == "camp":
@@ -699,6 +703,58 @@ func _add_npc(npc_id: String, display_name: String, pos: Vector3, tint: Color) -
 	_build_humanoid_visual(npc, tint, false)
 	world_root.add_child(npc)
 
+
+
+func _build_bicycle_visual(parent: Node3D) -> Node3D:
+	var bike := Node3D.new()
+	bike.name = "BicycleVisual"
+	bike.position = Vector3(0, -0.12, 0)
+	parent.add_child(bike)
+	bike.visible = false
+	var wheel_material := StandardMaterial3D.new()
+	wheel_material.albedo_color = Color(0.035, 0.04, 0.045)
+	wheel_material.roughness = 0.95
+	for z in [-0.82, 0.82]:
+		var wheel := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.045
+		torus.outer_radius = 0.48
+		wheel.mesh = torus
+		wheel.position = Vector3(0, 0.58, z)
+		wheel.material_override = wheel_material
+		bike.add_child(wheel)
+		_add_rod_between(bike, Vector3(-0.02, 0.58, z), Vector3(0.02, 0.58, z), 0.045, Color(0.45, 0.46, 0.48))
+	var frame := Color(0.78, 0.18, 0.12)
+	var rear := Vector3(0, 0.58, 0.82)
+	var front := Vector3(0, 0.58, -0.82)
+	var crank := Vector3(0, 0.58, 0.08)
+	var seat := Vector3(0, 1.05, 0.36)
+	var handle := Vector3(0, 1.04, -0.57)
+	_add_rod_between(bike, rear, crank, 0.055, frame)
+	_add_rod_between(bike, crank, front, 0.055, frame)
+	_add_rod_between(bike, rear, seat, 0.055, frame)
+	_add_rod_between(bike, seat, crank, 0.055, frame)
+	_add_rod_between(bike, seat, handle, 0.05, frame)
+	_add_rod_between(bike, handle, front, 0.05, frame)
+	_add_rod_between(bike, Vector3(0, 1.08, 0.34), Vector3(0, 1.13, 0.52), 0.07, Color(0.12, 0.12, 0.13))
+	_add_rod_between(bike, handle + Vector3(-0.22, 0.02, 0), handle + Vector3(0.22, 0.02, 0), 0.035, Color(0.12, 0.12, 0.13))
+	_add_rod_between(bike, crank + Vector3(0, 0, -0.16), crank + Vector3(0, 0, 0.16), 0.04, Color(0.12, 0.12, 0.13))
+	return bike
+
+func _add_rod_between(parent: Node3D, a: Vector3, b: Vector3, radius: float, tint: Color) -> void:
+	var rod := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = a.distance_to(b)
+	rod.mesh = mesh
+	rod.position = (a + b) * 0.5
+	rod.quaternion = Quaternion(Vector3.UP, (b - a).normalized())
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.72
+	rod.material_override = material
+	parent.add_child(rod)
 
 func _build_humanoid_visual(parent: Node3D, shirt_color: Color, is_player: bool) -> void:
 	var visual := Node3D.new()
