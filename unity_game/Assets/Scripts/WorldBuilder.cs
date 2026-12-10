@@ -121,10 +121,32 @@ namespace Istoriya.UnityGame
 
         private static void Npc(string name, Vector3 p, Color color, string key)
         {
-            var npc = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            npc.name = "NPC | " + name; npc.transform.position = p;
-            npc.GetComponent<Renderer>().sharedMaterial = MakeMaterial(color, 0, 0.3f);
+            var npc = new GameObject("NPC | " + name);
+            npc.transform.position = p;
+            var capsule = npc.AddComponent<CapsuleCollider>();
+            capsule.height = 1.9f; capsule.radius = 0.38f; capsule.center = new Vector3(0, 0.95f, 0);
+            var outfit = MakeMaterial(color, 0, 0.3f);
+            var skin = MakeMaterial(new Color(0.72f, 0.53f, 0.4f));
+            NpcPart(npc.transform, PrimitiveType.Cube, "Torso", new Vector3(0, 1.05f, 0), new Vector3(0.62f, 0.72f, 0.34f), outfit);
+            NpcPart(npc.transform, PrimitiveType.Sphere, "Head", new Vector3(0, 1.68f, 0), new Vector3(0.28f, 0.32f, 0.28f), skin);
+            NpcPart(npc.transform, PrimitiveType.Capsule, "Left arm", new Vector3(-0.39f, 1.02f, 0), new Vector3(0.16f, 0.42f, 0.16f), outfit);
+            NpcPart(npc.transform, PrimitiveType.Capsule, "Right arm", new Vector3(0.39f, 1.02f, 0), new Vector3(0.16f, 0.42f, 0.16f), outfit);
+            NpcPart(npc.transform, PrimitiveType.Capsule, "Left leg", new Vector3(-0.15f, 0.42f, 0), new Vector3(0.19f, 0.44f, 0.19f), MakeMaterial(new Color(0.13f, 0.15f, 0.18f)));
+            NpcPart(npc.transform, PrimitiveType.Capsule, "Right leg", new Vector3(0.15f, 0.42f, 0), new Vector3(0.19f, 0.44f, 0.19f), MakeMaterial(new Color(0.13f, 0.15f, 0.18f)));
             npc.AddComponent<Interactable>().Configure("Поговорить: " + name, () => GameManager.I.Talk(key));
+        }
+
+        private static void NpcPart(Transform parent, PrimitiveType type, string partName, Vector3 localPosition,
+            Vector3 scale, Material material)
+        {
+            var part = GameObject.CreatePrimitive(type);
+            part.name = partName;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localScale = scale;
+            var collider = part.GetComponent<Collider>();
+            if (collider != null) Object.Destroy(collider);
+            part.GetComponent<Renderer>().sharedMaterial = material;
         }
     }
 }
