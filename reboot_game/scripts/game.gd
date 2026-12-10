@@ -511,17 +511,36 @@ func _create_environment() -> void:
 	world_root.add_child(sun)
 
 func _build_camp() -> void:
-	_add_box(world_root, "CampCabinA", Vector3(-10, 2, -8), Vector3(9, 4, 7), Color(0.76, 0.64, 0.45))
-	_add_box(world_root, "CampCabinB", Vector3(10, 2, -8), Vector3(9, 4, 7), Color(0.68, 0.73, 0.58))
-	_add_box(world_root, "DiningHall", Vector3(0, 2.5, -23), Vector3(16, 5, 8), Color(0.77, 0.75, 0.63))
-	_add_box(world_root, "SportsCourt", Vector3(0, 0.04, 17), Vector3(18, 0.1, 13), Color(0.65, 0.39, 0.31), false)
-	_add_npc("Counselor", "Вожатый", Vector3(0, 0, 2), Color(0.9, 0.65, 0.2))
+	# Художественная реконструкция «Эллады» по открытым описаниям:
+	# расположение корпусов условное, не является точной схемой территории.
+	_add_box(world_root, "ElladaDormA", Vector3(-15, 3.5, -13), Vector3(13, 7, 9), Color(0.82, 0.76, 0.65))
+	_add_box(world_root, "ElladaDormB", Vector3(15, 3.5, -13), Vector3(13, 7, 9), Color(0.76, 0.82, 0.78))
+	_add_box(world_root, "ElladaAdmin", Vector3(-20, 2.2, 5), Vector3(9, 4.4, 7), Color(0.82, 0.72, 0.58))
+	_add_box(world_root, "ElladaMedical", Vector3(20, 2.2, 5), Vector3(9, 4.4, 7), Color(0.83, 0.84, 0.79))
+	_add_box(world_root, "ElladaDining", Vector3(0, 2.5, -27), Vector3(17, 5, 10), Color(0.85, 0.81, 0.69))
+	_add_box(world_root, "SummerHouseA", Vector3(-22, 1.5, -27), Vector3(6, 3, 5), Color(0.73, 0.62, 0.47))
+	_add_box(world_root, "SummerHouseB", Vector3(22, 1.5, -27), Vector3(6, 3, 5), Color(0.73, 0.62, 0.47))
+	_add_box(world_root, "SummerHouseC", Vector3(-23, 1.5, -17), Vector3(6, 3, 5), Color(0.73, 0.62, 0.47))
+	# Открытый бассейн и площадка для командных игр.
+	_add_box(world_root, "PoolRim", Vector3(0, 0.18, 15), Vector3(24, 0.36, 13), Color(0.82, 0.84, 0.80), false)
+	_add_box(world_root, "PoolWater", Vector3(0, 0.20, 15), Vector3(21, 0.12, 10), Color(0.12, 0.55, 0.72), false)
+	_add_box(world_root, "SportsCourt", Vector3(-22, 0.04, 19), Vector3(18, 0.1, 13), Color(0.65, 0.39, 0.31), false)
+	_add_box(world_root, "MultiSportField", Vector3(20, 0.04, -1), Vector3(23, 0.1, 15), Color(0.25, 0.48, 0.31), false)
+	_add_box(world_root, "AmphitheatreStage", Vector3(0, 0.35, -2), Vector3(12, 0.7, 5), Color(0.55, 0.48, 0.40), false)
+	for row in range(4):
+		_add_box(world_root, "AmphiBench%d" % row, Vector3(0, 0.45 + row * 0.28, 2 + row * 1.7), Vector3(16, 0.35, 0.65), Color(0.66, 0.61, 0.53), false)
+	_add_npc("Counselor", "Вожатый", Vector3(0, 0, 8), Color(0.9, 0.65, 0.2))
 	_add_npc("CampFriend", "Друг из лагеря", Vector3(-4, 0, -2), Color(0.2, 0.6, 0.8))
 	_add_npc("CampFriend2", "Друг-боксёр", Vector3(4, 0, -3), Color(0.75, 0.3, 0.3))
 	_add_trees()
+	for i in range(6):
+		var x := -27.0 + float(i) * 10.8
+		_add_tree_at(Vector3(x, 0, -36))
+		_add_tree_at(Vector3(x, 0, 34))
 
 func _build_south() -> void:
-	_add_box(world_root, "ApartmentBlockA", Vector3(-19, 7, -15), Vector3(13, 14, 12), Color(0.82, 0.72, 0.58))
+	# Одна из многоэтажек — обобщённый образ дома героя, без точного адреса.
+	_build_apartment_tower(Vector3(-19, 0, -15), 6, Color(0.82, 0.72, 0.58))
 	_add_box(world_root, "ApartmentBlockB", Vector3(19, 8, -18), Vector3(14, 16, 12), Color(0.75, 0.79, 0.82))
 	_add_box(world_root, "ApartmentBlockC", Vector3(-21, 6, 20), Vector3(12, 12, 12), Color(0.83, 0.73, 0.67))
 	_add_box(world_root, "Shop", Vector3(15, 1.8, 15), Vector3(8, 3.6, 7), Color(0.76, 0.68, 0.42))
@@ -537,6 +556,35 @@ func _build_south() -> void:
 	_add_npc("shop", "Магазин", Vector3(15, 0, 10), Color(0.9, 0.8, 0.35))
 	_add_npc("speaker", "Колонка", Vector3(9, 0, 8), Color(0.15, 0.15, 0.18))
 	_add_trees()
+
+func _build_apartment_tower(origin: Vector3, floors: int, wall_color: Color) -> void:
+	var height := float(floors) * 3.0
+	_add_box(world_root, "HeroApartmentBuilding", origin + Vector3(0, height * 0.5, 0), Vector3(14, height, 12), wall_color)
+	# Окна и балконы повторяются по этажам, чтобы здание читалось как жилой дом.
+	for floor_index in range(floors):
+		var y := 1.9 + float(floor_index) * 3.0
+		for column in range(4):
+			var x := origin.x - 5.0 + float(column) * 3.3
+			_add_box(world_root, "TowerWindow_%d_%d" % [floor_index, column], Vector3(x, y, origin.z - 6.08), Vector3(1.35, 1.25, 0.12), Color(0.20, 0.38, 0.49), false)
+			if column in [1, 3] and floor_index > 0:
+				_add_box(world_root, "BalconyFloor_%d_%d" % [floor_index, column], Vector3(x, y - 0.85, origin.z - 6.8), Vector3(2.4, 0.16, 1.5), Color(0.67, 0.66, 0.62), false)
+				_add_box(world_root, "BalconyRail_%d_%d" % [floor_index, column], Vector3(x, y - 0.25, origin.z - 7.48), Vector3(2.3, 0.9, 0.12), Color(0.72, 0.74, 0.72), false)
+		_add_box(world_root, "EntranceDoor_%d" % floor_index, Vector3(origin.x, 1.1, origin.z - 6.12), Vector3(1.4, 2.2, 0.14), Color(0.25, 0.20, 0.16), false)
+	_add_box(world_root, "TowerEntranceCanopy", origin + Vector3(0, 2.7, -6.9), Vector3(4.5, 0.25, 1.8), Color(0.45, 0.45, 0.43), false)
+
+func _add_tree_at(pos: Vector3) -> void:
+	_add_box(world_root, "PineTrunk", pos + Vector3(0, 1.5, 0), Vector3(0.55, 3.0, 0.55), Color(0.32, 0.2, 0.12), false)
+	var crown := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 2.0
+	cone.height = 5.5
+	crown.mesh = cone
+	crown.position = pos + Vector3(0, 4.1, 0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.13, 0.34, 0.20)
+	crown.material_override = material
+	world_root.add_child(crown)
 
 func _add_npc(npc_id: String, display_name: String, pos: Vector3, tint: Color) -> void:
 	var npc := Node3D.new()
