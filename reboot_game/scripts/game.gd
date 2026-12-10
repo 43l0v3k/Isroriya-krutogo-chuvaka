@@ -19,6 +19,8 @@ var interact_button: Button
 var nearest_npc: Node3D
 var game_mode: String = "intro"
 var camp_day: int = 1
+var camp_task_done: bool = false
+var camp_task_id: String = "sports"
 var cutscene_index: int = 0
 var relationship_choice: String = ""
 var speaker_quest_stage: int = 0
@@ -33,7 +35,7 @@ var intro_cards: Array[Dictionary] = [
 	{"title":"Дорога в лагерь","text":"Демьян приезжает в лагерь «Эллада» в селе Пляхо. Начинаются четырнадцать игровых дней. Телефон пока недоступен."}
 ]
 
-var camp_day_events: Array[String] = [
+var camp_task_names: Dictionary = {\n\t"sports": "Принеси мячи на спортивную площадку",\n\t"stage": "Помоги подготовить сцену",\n\t"garden": "Помоги привести в порядок территорию"\n}\n\nvar camp_day_events: Array[String] = [
 	"Знакомство с лагерем и распределение по комнатам.",
 	"Первое общее мероприятие и знакомство с отрядом.",
 	"Командное задание на территории лагеря.",
@@ -237,7 +239,7 @@ func _update_nearest_npc() -> void:
 		if distance < best_distance:
 			best_distance = distance
 			nearest_npc = npc
-	interact_button.visible = nearest_npc != null and game_mode == "free_roam"
+	interact_button.visible = nearest_npc != null and game_mode in ["free_roam", "camp"]
 	if nearest_npc:
 		hint_label.text = "Рядом: " + str(nearest_npc.get_meta("display_name", "Персонаж")) + " — нажми E"
 	else:
@@ -291,6 +293,8 @@ func _on_overlay_button() -> void:
 func _start_camp() -> void:
 	game_mode = "camp"
 	camp_day = 1
+	camp_task_done = false
+	camp_task_id = _camp_task_for_day()
 	_build_world("camp")
 	player.global_position = Vector3(0, 0.2, 5)
 	player.can_move = true
@@ -303,26 +307,36 @@ func _start_camp() -> void:
 
 func _update_camp_hud() -> void:
 	day_button.visible = true
+	day_button.disabled = not camp_task_done
+	day_button.text = "День завершён" if camp_task_done else "Сначала выполни задание"
 	status_label.text = "ЭЛЛАДА · ДЕНЬ %d ИЗ 14" % camp_day
 	var weekend := camp_day in [6, 7, 13, 14]
 	phone_button.visible = weekend
 	if weekend:
 		phone_button.text = "Позвонить маме"
-		story_label.text = "День %d: %s Вечером можно позвонить маме." % [camp_day, camp_day_events[camp_day - 1]]
+		story_label.text = "ЗАДАНИЕ: %s. %s Вечером можно позвонить маме." % [str(camp_task_names[camp_task_id]), camp_day_events[camp_day - 1]]
 	else:
 		phone_button.text = "Телефон недоступен"
-		story_label.text = "День %d: %s Телефона пока нет." % [camp_day, camp_day_events[camp_day - 1]]
+		story_label.text = "ЗАДАНИЕ: %s. %s Телефона пока нет." % [str(camp_task_names[camp_task_id]), camp_day_events[camp_day - 1]]
 
 func _on_advance_day() -> void:
-	if game_mode != "camp":
+	if game_mode != "camp" or not camp_task_done:
 		return
 	camp_day += 1
+	camp_task_done = false
+	camp_task_id = _camp_task_for_day()
 	if camp_day > 14:
 		_finish_camp()
 	else:
 		_build_world("camp")
 		player.global_position = Vector3(0, 0.2, 5)
 		_update_camp_hud()
+
+func _camp_task_for_day() -> String:
+	match (camp_day - 1) % 3:
+		0: return "sports"
+		1: return "stage"
+		_: return "garden"
 
 func _on_phone_call() -> void:
 	if game_mode == "camp" and camp_day in [6, 7, 13, 14]:
@@ -364,7 +378,20 @@ func _toggle_bike() -> void:
 
 func _on_interact_button() -> void:
 	if game_mode == "camp":
-		_show_card({"title":"Лагерная жизнь","text":"Здесь можно знакомиться с ребятами, участвовать в мероприятиях и выполнять задания. Это тестовая сцена лагеря; конкретные события смены ещё будут прописаны."}, "dialogue")
+		if nearest_npc == null:
+			return
+		var camp_id := str(nearest_npc.get_meta("npc_id", ""))
+		if camp_id == "camp_" + camp_task_id:
+			if not camp_task_done:
+				camp_task_done = true
+				_show_dialogue("Задание выполнено", "Готово! Ты помог лагерю. Теперь можно завершить день.")
+				_update_camp_hud()
+			else:
+				_show_dialogue("Вожатый", "На сегодня задание уже выполнено. Можешь отдохнуть.")
+		elif camp_id.begins_with("camp_"):
+			_show_dialogue(str(nearest_npc.get_meta("display_name", "Лагерь")), "Это понадобится в другой день. Сейчас задание: " + str(camp_task_names[camp_task_id]) + ".")
+		else:
+			_show_dialogue(str(nearest_npc.get_meta("display_name", "Вожатый")), "Не забудь выполнить задание дня, прежде чем идти спать.")
 		return
 	if game_mode != "free_roam" or nearest_npc == null:
 		return
@@ -532,6 +559,9 @@ func _build_camp() -> void:
 	_add_npc("Counselor", "Вожатый", Vector3(0, 0, 8), Color(0.9, 0.65, 0.2))
 	_add_npc("CampFriend", "Друг из лагеря", Vector3(-4, 0, -2), Color(0.2, 0.6, 0.8))
 	_add_npc("CampFriend2", "Друг-боксёр", Vector3(4, 0, -3), Color(0.75, 0.3, 0.3))
+	_add_interactable_prop("camp_sports", "Спортивная площадка", Vector3(-8, 0, 10), Color(0.95, 0.55, 0.12))
+	_add_interactable_prop("camp_stage", "Сцена", Vector3(8, 0, -2), Color(0.25, 0.55, 0.9))
+	_add_interactable_prop("camp_garden", "Сад", Vector3(0, 0, 22), Color(0.25, 0.75, 0.35))
 	_add_trees()
 	for i in range(6):
 		var x := -27.0 + float(i) * 10.8
@@ -609,6 +639,38 @@ func _add_tree_at(pos: Vector3) -> void:
 	material.albedo_color = Color(0.13, 0.34, 0.20)
 	crown.material_override = material
 	world_root.add_child(crown)
+
+func _add_interactable_prop(npc_id: String, display_name: String, pos: Vector3, tint: Color) -> void:
+	var prop := Node3D.new()
+	prop.name = npc_id
+	prop.position = pos
+	prop.add_to_group("interactables")
+	prop.set_meta("npc_id", npc_id)
+	prop.set_meta("display_name", display_name)
+	var mesh := MeshInstance3D.new()
+	var crate := BoxMesh.new()
+	crate.size = Vector3(1.0, 0.8, 1.0)
+	mesh.mesh = crate
+	mesh.position.y = 0.45
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.emission_enabled = true
+	material.emission = tint * 0.22
+	mesh.material_override = material
+	prop.add_child(mesh)
+	var marker := MeshInstance3D.new()
+	var marker_mesh := SphereMesh.new()
+	marker_mesh.radius = 0.22
+	marker_mesh.height = 0.44
+	marker.mesh = marker_mesh
+	marker.position.y = 1.25
+	var marker_material := StandardMaterial3D.new()
+	marker_material.albedo_color = Color(1.0, 0.9, 0.25)
+	marker_material.emission_enabled = true
+	marker_material.emission = Color(0.8, 0.55, 0.08)
+	marker.material_override = marker_material
+	prop.add_child(marker)
+	world_root.add_child(prop)
 
 func _add_npc(npc_id: String, display_name: String, pos: Vector3, tint: Color) -> void:
 	var npc := Node3D.new()
