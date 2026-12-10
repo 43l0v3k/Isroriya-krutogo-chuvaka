@@ -7,10 +7,11 @@ namespace Istoriya.UnityGame
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void StartGame()
         {
-            if (Object.FindFirstObjectByType<GameManager>() != null) return;
+            if (Object.FindFirstObjectByType<GameManager>() != null ||
+                Object.FindFirstObjectByType<FrontendFlow>() != null) return;
             var root = new GameObject("ISTORIYA_GAME_ROOT");
             Object.DontDestroyOnLoad(root);
-            root.AddComponent<GameManager>();
+            root.AddComponent<FrontendFlow>();
         }
     }
 }
