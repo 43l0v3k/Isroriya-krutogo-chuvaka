@@ -560,17 +560,41 @@ func _build_south() -> void:
 func _build_apartment_tower(origin: Vector3, floors: int, wall_color: Color) -> void:
 	var height := float(floors) * 3.0
 	_add_box(world_root, "HeroApartmentBuilding", origin + Vector3(0, height * 0.5, 0), Vector3(14, height, 12), wall_color)
-	# Окна и балконы повторяются по этажам, чтобы здание читалось как жилой дом.
+	# Окна на переднем и заднем фасадах, балконы и межэтажные пояса.
 	for floor_index in range(floors):
 		var y := 1.9 + float(floor_index) * 3.0
 		for column in range(4):
 			var x := origin.x - 5.0 + float(column) * 3.3
-			_add_box(world_root, "TowerWindow_%d_%d" % [floor_index, column], Vector3(x, y, origin.z - 6.08), Vector3(1.35, 1.25, 0.12), Color(0.20, 0.38, 0.49), false)
+			_add_box(world_root, "TowerFrontWindow_%d_%d" % [floor_index, column], Vector3(x, y, origin.z - 6.08), Vector3(1.35, 1.25, 0.12), Color(0.20, 0.38, 0.49), false)
+			_add_box(world_root, "TowerBackWindow_%d_%d" % [floor_index, column], Vector3(x, y, origin.z + 6.08), Vector3(1.35, 1.25, 0.12), Color(0.20, 0.38, 0.49), false)
 			if column in [1, 3] and floor_index > 0:
 				_add_box(world_root, "BalconyFloor_%d_%d" % [floor_index, column], Vector3(x, y - 0.85, origin.z - 6.8), Vector3(2.4, 0.16, 1.5), Color(0.67, 0.66, 0.62), false)
 				_add_box(world_root, "BalconyRail_%d_%d" % [floor_index, column], Vector3(x, y - 0.25, origin.z - 7.48), Vector3(2.3, 0.9, 0.12), Color(0.72, 0.74, 0.72), false)
+		_add_box(world_root, "FloorBand_%d" % floor_index, Vector3(origin.x, 0.35 + float(floor_index) * 3.0, origin.z - 6.11), Vector3(14.1, 0.10, 0.12), Color(0.70, 0.66, 0.59), false)
+	# Кровля, парапет, входная группа и ступени.
+	_add_box(world_root, "TowerRoof", origin + Vector3(0, height + 0.18, 0), Vector3(14.5, 0.36, 12.5), Color(0.38, 0.39, 0.39), false)
+	_add_box(world_root, "TowerRoofParapetFront", origin + Vector3(0, height + 0.75, -5.95), Vector3(14.4, 0.8, 0.22), Color(0.69, 0.66, 0.61), false)
 	_add_box(world_root, "TowerEntranceDoor", Vector3(origin.x, 1.1, origin.z - 6.12), Vector3(1.4, 2.2, 0.14), Color(0.25, 0.20, 0.16), false)
 	_add_box(world_root, "TowerEntranceCanopy", origin + Vector3(0, 2.7, -6.9), Vector3(4.5, 0.25, 1.8), Color(0.45, 0.45, 0.43), false)
+	_add_box(world_root, "TowerEntranceStep1", origin + Vector3(0, 0.12, -7.0), Vector3(4.2, 0.24, 1.4), Color(0.58, 0.57, 0.54), false)
+	_add_box(world_root, "TowerEntranceStep2", origin + Vector3(0, 0.24, -7.55), Vector3(3.6, 0.24, 0.8), Color(0.62, 0.61, 0.58), false)
+	_add_box(world_root, "TowerFrontPath", origin + Vector3(0, 0.03, -12.0), Vector3(5.5, 0.08, 9.0), Color(0.55, 0.54, 0.51), false)
+	# Дворовые детали: лавочка, урна и кусты у фасада.
+	_add_box(world_root, "TowerBenchSeat", origin + Vector3(-5.0, 0.55, -10.0), Vector3(2.2, 0.16, 0.55), Color(0.42, 0.25, 0.13), false)
+	_add_box(world_root, "TowerBenchBack", origin + Vector3(-5.0, 1.0, -10.25), Vector3(2.2, 0.75, 0.14), Color(0.42, 0.25, 0.13), false)
+	_add_box(world_root, "TowerBin", origin + Vector3(5.0, 0.55, -9.5), Vector3(0.75, 1.1, 0.75), Color(0.28, 0.34, 0.31), false)
+	for bush_index in range(5):
+		var bush_x := origin.x - 5.5 + float(bush_index) * 2.7
+		var bush := MeshInstance3D.new()
+		var bush_mesh := SphereMesh.new()
+		bush_mesh.radius = 0.65
+		bush_mesh.height = 1.0
+		bush.mesh = bush_mesh
+		bush.position = Vector3(bush_x, 0.45, origin.z - 8.4)
+		var bush_material := StandardMaterial3D.new()
+		bush_material.albedo_color = Color(0.16, 0.38, 0.18)
+		bush.material_override = bush_material
+		world_root.add_child(bush)
 
 func _add_tree_at(pos: Vector3) -> void:
 	_add_box(world_root, "PineTrunk", pos + Vector3(0, 1.5, 0), Vector3(0.55, 3.0, 0.55), Color(0.32, 0.2, 0.12), false)
