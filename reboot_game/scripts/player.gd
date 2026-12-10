@@ -27,8 +27,15 @@ func _ready() -> void:
 	if camera_pivot:
 		target_yaw = camera_pivot.rotation.y
 		target_pitch = camera_pivot.rotation.x
-	if camera:
-		camera.position = Vector3(0.0, 0.72, 4.65)
+	if camera and camera.get_parent() == camera_pivot:
+		var spring_arm := SpringArm3D.new()
+		spring_arm.name = "CameraCollisionArm"
+		spring_arm.spring_length = 4.65
+		spring_arm.margin = 0.28
+		spring_arm.position = Vector3(0.0, 0.72, 0.0)
+		camera_pivot.add_child(spring_arm)
+		camera.reparent(spring_arm, false)
+		camera.position = Vector3.ZERO
 		camera.rotation.x = deg_to_rad(-9.0)
 		camera.fov = 70.0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -40,8 +47,19 @@ func _physics_process(delta: float) -> void:
 
 	if character_visual:
 		var horizontal_speed := Vector2(velocity.x, velocity.z).length()
-		var bob := sin(Time.get_ticks_msec() * 0.012) * 0.035 if can_move and is_on_floor() and horizontal_speed > 0.5 else 0.0
+		var moving := can_move and is_on_floor() and horizontal_speed > 0.5 and not riding_bike
+		var phase := float(Time.get_ticks_msec()) * 0.012
+		var bob := absf(sin(phase)) * 0.045 if moving else 0.0
 		character_visual.position.y = lerp(character_visual.position.y, bob, 1.0 - exp(-12.0 * delta))
+		var swing := sin(phase) * clampf(horizontal_speed / maxf(sprint_speed, 0.1), 0.0, 1.0) * 0.48 if moving else 0.0
+		for limb_name in ["LeftLeg", "RightArm"]:
+			var limb := character_visual.get_node_or_null(limb_name) as Node3D
+			if limb:
+				limb.rotation.x = lerp_angle(limb.rotation.x, swing, 1.0 - exp(-14.0 * delta))
+		for limb_name in ["RightLeg", "LeftArm"]:
+			var limb := character_visual.get_node_or_null(limb_name) as Node3D
+			if limb:
+				limb.rotation.x = lerp_angle(limb.rotation.x, -swing, 1.0 - exp(-14.0 * delta))
 	if camera:
 		var target_fov := 78.0 if can_move and Input.is_action_pressed("sprint") else 72.0
 		camera.fov = lerp(camera.fov, target_fov, 1.0 - exp(-5.0 * delta))
