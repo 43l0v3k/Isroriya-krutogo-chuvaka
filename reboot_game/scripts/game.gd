@@ -793,11 +793,20 @@ func _build_humanoid_visual(parent: Node3D, shirt_color: Color, is_player: bool)
 	_add_box_part(visual, "HairFringe", Vector3(0, 1.88, -0.205), Vector3(0.34, 0.13, 0.12), hair)
 	for side in [-1.0, 1.0]:
 		var leg_x := side * 0.14
-		_add_capsule_part(visual, "Leg", 0.105, 0.62, Vector3(leg_x, 0.43, 0), pants)
+		var leg := _add_capsule_part(visual, "Leg", 0.105, 0.62, Vector3(leg_x, 0.43, 0), pants)
+		leg.name = "LeftLeg" if side < 0.0 else "RightLeg"
 		_add_box_part(visual, "Shoe", Vector3(leg_x, 0.12, -0.07), Vector3(0.22, 0.16, 0.38), Color(0.88, 0.87, 0.82) if is_player else Color(0.18, 0.17, 0.16))
 		var arm := _add_capsule_part(visual, "Arm", 0.095, 0.58, Vector3(side * 0.34, 1.10, 0), shirt_color.darkened(0.08))
+		arm.name = "LeftArm" if side < 0.0 else "RightArm"
 		arm.rotation.z = side * deg_to_rad(-9.0)
 		_add_sphere_part(visual, "Hand", 0.105, Vector3(side * 0.37, 0.78, 0), skin)
+		_add_sphere_part(visual, "Ear", 0.055, Vector3(side * 0.245, 1.82, 0), skin)
+	# Небольшие черты лица, чтобы персонажи не выглядели пустыми манекенами.
+	_add_sphere_part(visual, "Eye", 0.035, Vector3(-0.09, 1.85, -0.224), Color(0.055, 0.045, 0.04))
+	_add_sphere_part(visual, "Eye", 0.035, Vector3(0.09, 1.85, -0.224), Color(0.055, 0.045, 0.04))
+	_add_box_part(visual, "Eyebrow", Vector3(-0.09, 1.925, -0.225), Vector3(0.085, 0.022, 0.025), hair)
+	_add_box_part(visual, "Eyebrow", Vector3(0.09, 1.925, -0.225), Vector3(0.085, 0.022, 0.025), hair)
+	_add_sphere_part(visual, "Nose", 0.035, Vector3(0, 1.79, -0.255), skin.darkened(0.04))
 	if is_player:
 		_add_box_part(visual, "Hood", Vector3(0, 1.52, 0.13), Vector3(0.36, 0.30, 0.18), shirt_color.darkened(0.22))
 
