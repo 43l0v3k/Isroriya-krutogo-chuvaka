@@ -1,74 +1,81 @@
 extends CharacterBody3D
 class_name DemoPlayer
 
-@export var walk_speed: float = 5.0
-@export var jump_velocity: float = 4.5
-@export var mouse_sensitivity: float = 0.0025
+@export var walk_speed: float = 4.8
+@export var sprint_speed: float = 7.2
+@export var jump_velocity: float = 4.6
+@export_range(0.001, 0.01, 0.0005) var mouse_sensitivity: float = 0.004
+@export var camera_smoothing: float = 14.0
+@export var acceleration: float = 18.0
+@export var deceleration: float = 22.0
 
 var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var camera_pivot: Node3D
 var camera: Camera3D
 var can_move: bool = false
 var riding_bike: bool = false
+var target_yaw: float = 0.0
+var target_pitch: float = -0.12
 
 func _ready() -> void:
 	camera_pivot = get_node_or_null("CameraPivot") as Node3D
 	camera = get_node_or_null("CameraPivot/Camera3D") as Camera3D
+	if camera_pivot:
+		target_yaw = camera_pivot.rotation.y
+		target_pitch = camera_pivot.rotation.x
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _physics_process(delta: float) -> void:
-	if not can_move:
-		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 8.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 8.0 * delta)
-		if not is_on_floor():
-			velocity.y -= gravity * delta
-		move_and_slide()
-		return
+	if camera_pivot:
+		camera_pivot.rotation.y = lerp_angle(camera_pivot.rotation.y, target_yaw, 1.0 - exp(-camera_smoothing * delta))
+		camera_pivot.rotation.x = lerp_angle(camera_pivot.rotation.x, target_pitch, 1.0 - exp(-camera_smoothing * delta))
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	else:
-		if Input.is_action_just_pressed("jump"):
-			velocity.y = jump_velocity
+	elif can_move and Input.is_action_just_pressed("jump"):
+		velocity.y = jump_velocity
 
-	var current_speed := walk_speed * (1.7 if riding_bike else 1.0)
+	if not can_move:
+		velocity.x = move_toward(velocity.x, 0.0, deceleration * delta)
+		velocity.z = move_toward(velocity.z, 0.0, deceleration * delta)
+		move_and_slide()
+		return
+
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var direction := Vector3.ZERO
-	if camera_pivot:
-		direction = camera_pivot.global_basis * Vector3(input_dir.x, 0.0, input_dir.y)
-	else:
-		direction = Vector3(input_dir.x, 0.0, input_dir.y)
-	direction.y = 0.0
-	direction = direction.normalized()
+	var basis_yaw := target_yaw
+	var forward := Vector3(sin(basis_yaw), 0.0, cos(basis_yaw))
+	var right := Vector3(forward.z, 0.0, -forward.x)
+	var direction := (right * input_dir.x + forward * input_dir.y).normalized()
+	var current_speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	if riding_bike:
+		current_speed *= 1.55
 
 	if direction.length() > 0.01:
-		velocity.x = direction.x * current_speed
-		velocity.z = direction.z * current_speed
-		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 10.0)
+		velocity.x = move_toward(velocity.x, direction.x * current_speed, acceleration * delta)
+		velocity.z = move_toward(velocity.z, direction.z * current_speed, acceleration * delta)
+		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), 1.0 - exp(-12.0 * delta))
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, current_speed * 8.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, current_speed * 8.0 * delta)
-
+		velocity.x = move_toward(velocity.x, 0.0, deceleration * delta)
+		velocity.z = move_toward(velocity.z, 0.0, deceleration * delta)
 	move_and_slide()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and can_move:
+	if not can_move:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and can_move:
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_rotate_camera(event.relative)
-	elif event is InputEventScreenDrag and can_move:
-		# On phones, drag on the right half of the screen to rotate the camera.
-		if event.position.x > get_viewport().get_visible_rect().size.x * 0.35:
+	elif event is InputEventScreenDrag:
+		var screen_width := get_viewport().get_visible_rect().size.x
+		if event.position.x > screen_width * 0.38:
 			_rotate_camera(event.relative)
 
 func _rotate_camera(relative: Vector2) -> void:
-	if not camera_pivot:
-		return
-	camera_pivot.rotate_y(-relative.x * mouse_sensitivity)
-	camera_pivot.rotation.x = clamp(
-		camera_pivot.rotation.x - relative.y * mouse_sensitivity,
-		deg_to_rad(-35.0),
-		deg_to_rad(55.0)
-	)
+	target_yaw -= relative.x * mouse_sensitivity
+	target_pitch = clamp(target_pitch - relative.y * mouse_sensitivity, deg_to_rad(-28.0), deg_to_rad(48.0))
+
+func adjust_camera_sensitivity(amount: float) -> void:
+	mouse_sensitivity = clamp(mouse_sensitivity + amount, 0.0015, 0.009)
