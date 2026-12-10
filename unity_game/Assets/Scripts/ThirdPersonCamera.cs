@@ -5,10 +5,12 @@ namespace Istoriya.UnityGame
     public class ThirdPersonCamera : MonoBehaviour
     {
         private Transform target;
+        private PlayerController player;
         private float pitch = 14f;
         private float yaw;
         private void Start()
         {
+            player = GetComponent<PlayerController>();
             target = transform;
             yaw = transform.eulerAngles.y;
             Cursor.lockState = CursorLockMode.Locked;
@@ -16,7 +18,10 @@ namespace Istoriya.UnityGame
         }
         private void LateUpdate()
         {
+            if (player != null)
+                target = player.InVehicle ? player.CurrentVehicle.transform : transform;
             if (target == null) return;
+
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 Cursor.lockState = CursorLockMode.None;
@@ -34,9 +39,9 @@ namespace Istoriya.UnityGame
                 pitch = Mathf.Clamp(pitch, -12, 55);
             }
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0);
-            Vector3 focus = target.position + Vector3.up * 1.45f;
-            Vector3 desired = focus - rotation * Vector3.forward * 5.2f;
-            if (Physics.SphereCast(focus, 0.2f, (desired - focus).normalized, out RaycastHit hit, 5.2f))
+            Vector3 focus = target.position + Vector3.up * (player != null && player.InVehicle ? 1.8f : 1.45f);
+            Vector3 desired = focus - rotation * Vector3.forward * (player != null && player.InVehicle ? 7f : 5.2f);
+            if (Physics.SphereCast(focus, 0.2f, (desired - focus).normalized, out RaycastHit hit, 7f))
                 desired = focus + (desired - focus).normalized * Mathf.Max(0.6f, hit.distance - 0.15f);
             if (Camera.main == null)
             {
