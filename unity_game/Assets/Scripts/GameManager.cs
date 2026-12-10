@@ -49,13 +49,31 @@ namespace Istoriya.UnityGame
             var car = GameObject.CreatePrimitive(PrimitiveType.Cube);
             car.name = "Синий автомобиль";
             car.transform.position = new Vector3(5, 0.65f, -5);
-            car.transform.localScale = new Vector3(2.1f, 0.8f, 4.1f);
-            car.GetComponent<Renderer>().material = WorldBuilder.MakeMaterial(new Color(0.06f, 0.22f, 0.72f), 0.65f, 0.35f);
+            car.transform.localScale = new Vector3(2.05f, 0.62f, 4.15f);
+            var blue = WorldBuilder.MakeMaterial(new Color(0.035f, 0.16f, 0.62f), 0.72f, 0.62f);
+            var glass = WorldBuilder.MakeMaterial(new Color(0.08f, 0.18f, 0.24f), 0.4f, 0.8f);
+            car.GetComponent<Renderer>().sharedMaterial = blue;
             var body = car.AddComponent<Rigidbody>();
             body.mass = 1100;
             body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            AddCarPart(car.transform, PrimitiveType.Cube, "Cabin", new Vector3(0, 0.55f, -0.12f), new Vector3(1.62f, 0.72f, 2.05f), glass);
+            for (int side = -1; side <= 1; side += 2)
+                for (int axle = -1; axle <= 1; axle += 2)
+                    AddCarPart(car.transform, PrimitiveType.Cylinder, "Wheel", new Vector3(side * 1.02f, -0.12f, axle * 1.32f),
+                        new Vector3(0.38f, 0.19f, 0.38f), WorldBuilder.MakeMaterial(new Color(0.035f, 0.04f, 0.045f)));
             car.AddComponent<VehicleController>();
             car.AddComponent<Interactable>().Configure("Сесть за руль", () => player.ToggleVehicle(car.GetComponent<VehicleController>()));
+        }
+
+        private void AddCarPart(Transform parent, PrimitiveType type, string partName, Vector3 localPosition, Vector3 scale, Material material)
+        {
+            var part = GameObject.CreatePrimitive(type);
+            part.name = partName; part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition; part.transform.localScale = scale;
+            if (type == PrimitiveType.Cylinder) part.transform.localRotation = Quaternion.Euler(0, 0, 90);
+            var collider = part.GetComponent<Collider>();
+            if (collider != null) Destroy(collider);
+            part.GetComponent<Renderer>().sharedMaterial = material;
         }
 
         public bool Spend(int amount)
