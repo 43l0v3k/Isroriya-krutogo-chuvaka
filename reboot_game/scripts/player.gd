@@ -57,10 +57,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and can_move:
-		if camera_pivot:
-			camera_pivot.rotate_y(-event.relative.x * mouse_sensitivity)
-			camera_pivot.rotation.x = clamp(
-				camera_pivot.rotation.x - event.relative.y * mouse_sensitivity,
-				deg_to_rad(-35.0),
-				deg_to_rad(55.0)
-			)
+		_rotate_camera(event.relative)
+	elif event is InputEventScreenDrag and can_move:
+		# On phones, drag on the right half of the screen to rotate the camera.
+		if event.position.x > get_viewport().get_visible_rect().size.x * 0.35:
+			_rotate_camera(event.relative)
+
+func _rotate_camera(relative: Vector2) -> void:
+	if not camera_pivot:
+		return
+	camera_pivot.rotate_y(-relative.x * mouse_sensitivity)
+	camera_pivot.rotation.x = clamp(
+		camera_pivot.rotation.x - relative.y * mouse_sensitivity,
+		deg_to_rad(-35.0),
+		deg_to_rad(55.0)
+	)
