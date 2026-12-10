@@ -32,11 +32,11 @@ func _ready() -> void:
 		spring_arm.name = "CameraCollisionArm"
 		spring_arm.spring_length = 4.65
 		spring_arm.margin = 0.28
-		spring_arm.position = Vector3(0.0, 0.72, 0.0)
+		spring_arm.position = Vector3(0.0, 0.15, 0.0)
 		camera_pivot.add_child(spring_arm)
 		camera.reparent(spring_arm, false)
 		camera.position = Vector3.ZERO
-		camera.rotation.x = deg_to_rad(-9.0)
+		camera.rotation.x = deg_to_rad(-10.0)
 		camera.fov = 70.0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
