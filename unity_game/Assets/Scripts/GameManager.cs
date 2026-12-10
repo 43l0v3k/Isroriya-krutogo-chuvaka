@@ -1,0 +1,183 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Istoriya.UnityGame
+{
+    public class GameManager : MonoBehaviour
+    {
+        public static GameManager I { get; private set; }
+        public int Money { get; private set; } = 850;
+        public int Reputation { get; private set; } = 0;
+        public int ArinaTrust { get; private set; } = 0;
+        public int SofiaTrust { get; private set; } = 0;
+        public int CucumberRelations { get; private set; } = -1;
+        public bool HasApartment { get; private set; }
+        public bool HasBicycle { get; private set; }
+        public bool SpeakerQuestDone { get; private set; }
+        public string LastChoice { get; private set; } = "Пока не выбрано";
+        public string Notice { get; private set; } = "Добро пожаловать в Южный";
+        private float noticeTimer;
+        private readonly HashSet<string> completed = new HashSet<string>();
+        private PlayerController player;
+
+        private void Awake()
+        {
+            if (I != null && I != this) { Destroy(gameObject); return; }
+            I = this;
+            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 1;
+            WorldBuilder.Build();
+            var playerObject = new GameObject("Демьян | Player");
+            playerObject.transform.position = new Vector3(0, 1.2f, -8);
+            player = playerObject.AddComponent<PlayerController>();
+            playerObject.AddComponent<ThirdPersonCamera>();
+            BuildStarterCar();
+            Show("Гуляй по району. Подойди к людям и нажми E.");
+        }
+
+        private void Update()
+        {
+            if (noticeTimer > 0) noticeTimer -= Time.deltaTime;
+            if (Input.GetKeyDown(KeyCode.F5)) SaveGame();
+            if (Input.GetKeyDown(KeyCode.F9)) LoadGame();
+        }
+
+        private void BuildStarterCar()
+        {
+            var car = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            car.name = "Синий автомобиль";
+            car.transform.position = new Vector3(5, 0.65f, -5);
+            car.transform.localScale = new Vector3(2.1f, 0.8f, 4.1f);
+            car.GetComponent<Renderer>().material = WorldBuilder.MakeMaterial(new Color(0.06f, 0.22f, 0.72f), 0.65f, 0.35f);
+            var body = car.AddComponent<Rigidbody>();
+            body.mass = 1100;
+            body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            car.AddComponent<BoxCollider>();
+            car.AddComponent<VehicleController>();
+            car.AddComponent<Interactable>().Configure("Сесть за руль", () => player.ToggleVehicle(car.GetComponent<VehicleController>()));
+        }
+
+        public bool Spend(int amount)
+        {
+            if (amount < 0 || Money < amount) { Show("Не хватает денег."); return false; }
+            Money -= amount; return true;
+        }
+
+        public void Earn(int amount, string reason)
+        {
+            Money += amount;
+            Reputation = Mathf.Clamp(Reputation + 1, -100, 100);
+            Show(reason + ": +" + amount + " ₽");
+        }
+
+        public void BuyApartment()
+        {
+            if (HasApartment) { Show("У тебя уже есть квартира."); return; }
+            if (!Spend(12000)) return;
+            HasApartment = true;
+            LastChoice = "Купил квартиру";
+            Show("Квартира куплена. Теперь есть своё место.");
+        }
+
+        public void BuyBicycle()
+        {
+            if (HasBicycle) { Show("Велосипед уже куплен."); return; }
+            if (!Spend(1800)) return;
+            HasBicycle = true;
+            Show("Теперь у тебя есть велосипед!");
+        }
+
+        public void Talk(string person)
+        {
+            switch (person)
+            {
+                case "Арсений":
+                    Show(SpeakerQuestDone ? "Арсений: ну что, куда поедем?" : "Арсений: колонка пропала. Поможешь разобраться?");
+                    break;
+                case "Игорь":
+                    if (!SpeakerQuestDone) {
+                        SpeakerQuestDone = true; CucumberRelations += 1; Reputation += 2;
+                        Earn(450, "Помог разобраться с историей колонки");
+                        Show("Игорь признался, что взял колонку без спроса. Вы всё вернули.");
+                    } else Show("Игорь: давай без старых разборок.");
+                    break;
+                case "Арина":
+                    ArinaTrust += 1; Show("Арина: спасибо, что зашёл. Может, прогуляемся?");
+                    break;
+                case "София":
+                    SofiaTrust += 1; Show("София: давно хотела с тобой поговорить.");
+                    break;
+                case "Продавец":
+                    Show("Магазин: работа на сегодня — помочь с доставкой. Нажми E ещё раз у стойки.");
+                    break;
+                case "Подработка":
+                    Earn(300, "Подработка выполнена");
+                    break;
+                case "Классный выбор":
+                    LastChoice = "Помирился с огуречным кланом";
+                    CucumberRelations += 2; Reputation += 2;
+                    Show("Ты извинился. Теперь отношения с ребятами лучше.");
+                    break;
+                default: Show("Вы поговорили."); break;
+            }
+        }
+
+        public void ChooseRelationship(string choice)
+        {
+            LastChoice = choice;
+            if (choice == "Арина") { ArinaTrust += 3; SofiaTrust -= 1; }
+            else { SofiaTrust += 3; ArinaTrust -= 1; }
+            Show("Ты выбрал: " + choice + ". Отношения изменились — это повлияет на следующие события.");
+        }
+
+        public void Show(string message) { Notice = message; noticeTimer = 5f; }
+
+        private void SaveGame()
+        {
+            PlayerPrefs.SetInt("money", Money);
+            PlayerPrefs.SetInt("rep", Reputation);
+            PlayerPrefs.SetInt("arina", ArinaTrust);
+            PlayerPrefs.SetInt("sofia", SofiaTrust);
+            PlayerPrefs.SetInt("apartment", HasApartment ? 1 : 0);
+            PlayerPrefs.SetInt("bike", HasBicycle ? 1 : 0);
+            PlayerPrefs.SetInt("speaker", SpeakerQuestDone ? 1 : 0);
+            PlayerPrefs.SetString("choice", LastChoice);
+            PlayerPrefs.Save();
+            Show("Сохранение готово.");
+        }
+
+        private void LoadGame()
+        {
+            if (!PlayerPrefs.HasKey("money")) { Show("Сохранений пока нет."); return; }
+            Money = PlayerPrefs.GetInt("money", 850);
+            Reputation = PlayerPrefs.GetInt("rep");
+            ArinaTrust = PlayerPrefs.GetInt("arina");
+            SofiaTrust = PlayerPrefs.GetInt("sofia");
+            HasApartment = PlayerPrefs.GetInt("apartment") == 1;
+            HasBicycle = PlayerPrefs.GetInt("bike") == 1;
+            SpeakerQuestDone = PlayerPrefs.GetInt("speaker") == 1;
+            LastChoice = PlayerPrefs.GetString("choice", "Пока не выбрано");
+            Show("Сохранение загружено.");
+        }
+
+        private void OnGUI()
+        {
+            GUI.skin.label.fontSize = 17;
+            GUI.skin.box.fontSize = 16;
+            GUI.skin.button.fontSize = 16;
+            GUI.color = Color.white;
+            GUI.Box(new Rect(18, 18, 290, 100), "ИСТОРИЯ КРУТОГО ЧУВАКА");
+            GUI.Label(new Rect(34, 52, 250, 28), "Деньги: " + Money.ToString("N0") + " ₽");
+            GUI.Label(new Rect(34, 78, 250, 28), "Репутация: " + Reputation);
+            GUI.Box(new Rect(Screen.width - 320, 18, 300, 112), "ТВОЯ ИСТОРИЯ");
+            GUI.Label(new Rect(Screen.width - 302, 52, 270, 24), "Квартира: " + (HasApartment ? "есть" : "нет"));
+            GUI.Label(new Rect(Screen.width - 302, 78, 270, 24), "Арина: " + ArinaTrust + " | София: " + SofiaTrust);
+            GUI.Label(new Rect(Screen.width - 302, 104, 270, 24), "Выбор: " + LastChoice);
+            if (noticeTimer > 0)
+            {
+                GUI.Box(new Rect(Screen.width / 2 - 300, Screen.height - 105, 600, 70), Notice);
+            }
+            GUI.Label(new Rect(20, Screen.height - 32, 800, 24), "WASD — движение   Мышь — камера   E — действие   F — транспорт   F5 — сохранить   F9 — загрузить");
+        }
+    }
+}
