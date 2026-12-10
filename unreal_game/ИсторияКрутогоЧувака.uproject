@@ -1,0 +1,13 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.6",
+  "Category": "Games",
+  "Description": "История Крутого Чувака — Unreal Engine 5 project",
+  "Modules": [
+    {
+      "Name": "Istoriya",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}
