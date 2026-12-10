@@ -376,7 +376,8 @@ func _start_free_roam() -> void:
 	bike_button.visible = true
 	bike_button.text = "Велосипед: сесть"
 	status_label.text = "ЮЖНЫЙ · СВОБОДНОЕ ИССЛЕДОВАНИЕ"
-	story_label.text = "Главная история начинается. Поговори с одноклассниками и выясни, куда пропала колонка."
+	story_label.text = "Главная история начинается."
+	_refresh_story_objective()
 	hint_label.text = "WASD — движение · мышь — камера · E — взаимодействие"
 
 func _toggle_bike() -> void:
@@ -468,6 +469,23 @@ func _interact_npc(npc_id: String) -> void:
 				_show_dialogue("Колонка", "Колонка снова у тебя. Береги свои вещи.")
 		_:
 			_show_dialogue("Сосед", "Привет! Рад знакомству.")
+	_refresh_story_objective()
+
+func _refresh_story_objective() -> void:
+	if game_mode != "free_roam":
+		return
+	if speaker_quest_stage == 0:
+		story_label.text = "ЗАДАНИЕ: поговори с Арсением о пропавшей колонке."
+	elif speaker_quest_stage == 1:
+		story_label.text = "ЗАДАНИЕ: найди Игоря и выясни, что случилось с колонкой."
+	elif speaker_quest_stage == 2:
+		story_label.text = "ЗАДАНИЕ: подойди к колонке во дворе и забери её."
+	elif cucumber_quest_stage < 2:
+		story_label.text = "ЗАДАНИЕ: уладь спор с кланом огурцов и верни чужую вещь."
+	elif lollipop_quest_stage < 2:
+		story_label.text = "ЗАДАНИЕ: зайди в магазин и исправь историю с чупа-чупсом."
+	else:
+		story_label.text = "ЗАДАНИЕ: исследуй Южный, общайся с друзьями и открывай новые истории."
 
 func _show_dialogue(character: String, line: String) -> void:
 	_show_card({"title":character, "text":line}, "dialogue")
