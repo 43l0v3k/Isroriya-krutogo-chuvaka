@@ -27,17 +27,6 @@ func _ready() -> void:
 	if camera_pivot:
 		target_yaw = camera_pivot.rotation.y
 		target_pitch = camera_pivot.rotation.x
-	if camera and camera.get_parent() == camera_pivot:
-		var spring_arm := SpringArm3D.new()
-		spring_arm.name = "CameraCollisionArm"
-		spring_arm.spring_length = 4.65
-		spring_arm.margin = 0.28
-		spring_arm.position = Vector3(0.0, 0.15, 0.0)
-		camera_pivot.add_child(spring_arm)
-		camera.reparent(spring_arm, false)
-		camera.position = Vector3.ZERO
-		camera.rotation.x = deg_to_rad(-10.0)
-		camera.fov = 70.0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _physics_process(delta: float) -> void:
