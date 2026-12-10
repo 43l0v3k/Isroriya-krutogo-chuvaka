@@ -206,17 +206,21 @@ func _build_ui() -> void:
 	overlay_button.pressed.connect(_on_overlay_button)
 	content.add_child(overlay_button)
 
-	_add_touch_button("↑", Vector2(22, -178), "move_forward")
-	_add_touch_button("↓", Vector2(22, -88), "move_back")
-	_add_touch_button("←", Vector2(112, -88), "move_left")
-	_add_touch_button("→", Vector2(202, -88), "move_right")
+	var joystick := Control.new()
+	joystick.set_script(load("res://scripts/mobile_joystick.gd"))
+	joystick.name = "MobileJoystick"
+	joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	joystick.position = Vector2(24, -194)
+	joystick.moved.connect(func(direction: Vector2): player.set_mobile_move_vector(direction))
+	ui_layer.add_child(joystick)
 	_add_touch_button("БЕГ", Vector2(-158, -88), "sprint", true)
 	_add_touch_button("ПРЫЖОК", Vector2(-158, -178), "jump", true)
 
 func _add_touch_button(caption: String, offset: Vector2, action_name: String, right_side: bool = false) -> void:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(78, 68)
+	button.custom_minimum_size = Vector2(86, 70)
+	button.add_theme_font_size_override("font_size", 17)
 	if right_side:
 		button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	else:
