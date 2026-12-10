@@ -16,10 +16,12 @@ var can_move: bool = false
 var riding_bike: bool = false
 var target_yaw: float = 0.0
 var target_pitch: float = -0.12
+var character_visual: Node3D
 
 func _ready() -> void:
 	camera_pivot = get_node_or_null("CameraPivot") as Node3D
 	camera = get_node_or_null("CameraPivot/Camera3D") as Camera3D
+	character_visual = get_node_or_null("HumanoidVisual") as Node3D
 	if camera_pivot:
 		target_yaw = camera_pivot.rotation.y
 		target_pitch = camera_pivot.rotation.x
@@ -30,6 +32,13 @@ func _physics_process(delta: float) -> void:
 		camera_pivot.rotation.y = lerp_angle(camera_pivot.rotation.y, target_yaw, 1.0 - exp(-camera_smoothing * delta))
 		camera_pivot.rotation.x = lerp_angle(camera_pivot.rotation.x, target_pitch, 1.0 - exp(-camera_smoothing * delta))
 
+	if character_visual:
+		var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+		var bob := sin(Time.get_ticks_msec() * 0.012) * 0.035 if can_move and is_on_floor() and horizontal_speed > 0.5 else 0.0
+		character_visual.position.y = lerp(character_visual.position.y, bob, 1.0 - exp(-12.0 * delta))
+	if camera:
+		var target_fov := 78.0 if can_move and Input.is_action_pressed("sprint") else 72.0
+		camera.fov = lerp(camera.fov, target_fov, 1.0 - exp(-5.0 * delta))
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif can_move and Input.is_action_just_pressed("jump"):
