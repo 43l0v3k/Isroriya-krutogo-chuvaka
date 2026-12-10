@@ -43,9 +43,9 @@ func _physics_process(delta: float) -> void:
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var basis_yaw := target_yaw
-	var forward := Vector3(sin(basis_yaw), 0.0, cos(basis_yaw))
-	var right := Vector3(forward.z, 0.0, -forward.x)
-	var direction := (right * input_dir.x + forward * input_dir.y).normalized()
+	var forward := Vector3(-sin(basis_yaw), 0.0, -cos(basis_yaw))
+	var right := Vector3(-forward.z, 0.0, forward.x)
+	var direction := (right * input_dir.x - forward * input_dir.y).normalized()
 	var current_speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
 	if riding_bike:
 		current_speed *= 1.55
