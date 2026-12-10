@@ -178,7 +178,13 @@ namespace Istoriya.UnityGame
             {
                 GUI.Box(new Rect(Screen.width / 2 - 300, Screen.height - 105, 600, 70), Notice);
             }
-            if (MetArina && MetSofia && LastChoice == "Пока не выбрано")\n            {\n                GUI.Box(new Rect(Screen.width / 2 - 210, 145, 420, 108), "С кем хочешь провести больше времени?");\n                if (GUI.Button(new Rect(Screen.width / 2 - 190, 185, 180, 48), "Пойти с Ариной")) ChooseRelationship("Арина");\n                if (GUI.Button(new Rect(Screen.width / 2 + 10, 185, 180, 48), "Пойти с Софией")) ChooseRelationship("София");\n            }\n            GUI.Label(new Rect(20, Screen.height - 32, 900, 24), "WASD — движение   Shift — бег   Мышь — камера   E — действие   F — выйти из машины   F5/F9 — сохранение");
+            if (MetArina && MetSofia && LastChoice == "Пока не выбрано")
+            {
+                GUI.Box(new Rect(Screen.width / 2 - 210, 145, 420, 108), "С кем хочешь провести больше времени?");
+                if (GUI.Button(new Rect(Screen.width / 2 - 190, 185, 180, 48), "Пойти с Ариной")) ChooseRelationship("Арина");
+                if (GUI.Button(new Rect(Screen.width / 2 + 10, 185, 180, 48), "Пойти с Софией")) ChooseRelationship("София");
+            }
+            GUI.Label(new Rect(20, Screen.height - 32, 900, 24), "WASD — движение   Shift — бег   Мышь — камера   E — действие   F — выйти из машины   F5/F9 — сохранение");
         }
     }
 }
