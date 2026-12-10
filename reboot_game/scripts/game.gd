@@ -113,7 +113,7 @@ func _build_player() -> void:
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
 	pivot.position.y = 1.45
-	pivot.rotation.x = deg_to_rad(8.0)
+	pivot.rotation.x = 0.0
 	player.add_child(pivot)
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
