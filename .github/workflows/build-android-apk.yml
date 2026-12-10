@@ -1,0 +1,106 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - reboot/first-draft
+    paths:
+      - "reboot_game/**"
+      - ".github/workflows/build-android-apk.yml"
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: ${{ github.workspace }}/android-sdk
+      ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
+      GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/.android/debug.keystore
+      GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+      GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android command-line tools and SDK
+        run: |
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O commandlinetools.zip
+          mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
+          unzip -q commandlinetools.zip -d "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools"/* "$ANDROID_HOME/cmdline-tools/latest/"
+          rmdir "$ANDROID_HOME/cmdline-tools/cmdline-tools"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platform-tools"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-34"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "build-tools;34.0.0"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "cmake;3.10.2.4988404"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "ndk;23.2.8568313"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -f "$ANDROID_HOME/platforms/android-34/android.jar"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/zipalign"
+          test -d "$ANDROID_HOME/ndk/23.2.8568313"
+          test -x "$ANDROID_HOME/cmake/3.10.2.4988404/bin/cmake"
+
+      - name: Install Godot 4.3 and export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O godot.zip
+          unzip -q godot.zip
+          sudo install -m 0755 Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable" "$RUNNER_TEMP/godot-templates"
+          unzip -oq templates.tpz -d "$RUNNER_TEMP/godot-templates"
+          mv "$RUNNER_TEMP/godot-templates/templates/"* "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
+
+      - name: Configure Godot Android paths and debug key
+        run: |
+          mkdir -p "$HOME/.config/godot" "$HOME/.android" "$GITHUB_WORKSPACE/.android"
+          keytool -genkeypair -v -keystore "$GITHUB_WORKSPACE/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$GITHUB_WORKSPACE/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Import project and validate scripts
+        run: |
+          godot --headless --editor --path reboot_game --quit
+
+      - name: Inspect Android export configuration
+        run: |
+          echo "=== Godot editor settings ==="
+          cat "$HOME/.config/godot/editor_settings-4.tres"
+          echo "=== Android SDK packages ==="
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --list_installed | grep -E "platform-tools|platforms;android-34|build-tools;34.0.0|cmake;3.10.2.4988404|ndk;23.2.8568313"
+          echo "=== Debug keystore ==="
+          ls -l "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH"
+          echo "=== adb and zipalign ==="
+          ls -l "$ANDROID_HOME/platform-tools/adb" "$ANDROID_HOME/build-tools/34.0.0/zipalign"
+
+      - name: Export debug APK
+        run: |
+          mkdir -p reboot_game/build
+          godot --headless --verbose --path reboot_game --export-debug "Android" build/istoriya-krutogo-chuvaka-debug.apk
+          test -s reboot_game/build/istoriya-krutogo-chuvaka-debug.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: istoriya-krutogo-chuvaka-android-debug
+          path: reboot_game/build/istoriya-krutogo-chuvaka-debug.apk
+          if-no-files-found: error
+          retention-days: 14
