@@ -477,6 +477,14 @@ func _interact_npc(npc_id: String) -> void:
 				_show_dialogue("Колонка", "Колонка возвращена. История с пропажей наконец-то закончилась.")
 			else:
 				_show_dialogue("Колонка", "Колонка снова у тебя. Береги свои вещи.")
+		"sviti_fox":
+			_show_dialogue("Свити Фокс", "Привет! Я заглянула в Южный. Покажешь, что здесь интересного?")
+		"diana_rider":
+			_show_dialogue("Диана Райдер", "Привет! Двор уютный. Здесь явно найдётся место для новых историй.")
+		"mellstroy":
+			_show_dialogue("Меллстрой", "Ну что, как район? Надеюсь, сегодня без скандалов — просто гуляем и общаемся.")
+		"syenduk":
+			_show_dialogue("Сыендук — мини-концерт", "Эй, народ, GTA шесть уже на горизонте!\nНовый город, новый сюжет,\nмы ждём, когда дороги позовут!\n\n*Сыендук заканчивает шуточный куплет и кланяется.*")
 		_:
 			_show_dialogue("Сосед", "Привет! Рад знакомству.")
 	_refresh_story_objective()
@@ -634,6 +642,11 @@ func _build_south() -> void:
 	_add_npc("eggplant", "Клан баклажанов", Vector3(-14, 0, -1), Color(0.48, 0.25, 0.62))
 	_add_npc("shop", "Магазин", Vector3(15, 0, 10), Color(0.9, 0.8, 0.35))
 	_add_npc("speaker", "Колонка", Vector3(9, 0, 8), Color(0.15, 0.15, 0.18))
+	# Гостевые персонажи — дружеские камео в свободном исследовании.
+	_add_npc("sviti_fox", "Свити Фокс", Vector3(-12, 0, 9), Color(0.42, 0.24, 0.68))
+	_add_npc("diana_rider", "Диана Райдер", Vector3(12, 0, -11), Color(0.20, 0.58, 0.72))
+	_add_npc("mellstroy", "Меллстрой", Vector3(-2, 0, -13), Color(0.68, 0.68, 0.72))
+	_add_npc("syenduk", "Сыендук", Vector3(3, 0, 15), Color(0.82, 0.48, 0.20))
 	_add_trees()
 
 func _build_apartment_tower(origin: Vector3, floors: int, wall_color: Color) -> void:
