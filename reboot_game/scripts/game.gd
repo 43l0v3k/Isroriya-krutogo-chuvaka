@@ -123,6 +123,11 @@ func _build_player() -> void:
 	camera.current = true
 	pivot.add_child(camera)
 	add_child(player)
+	# Назначаем активную камеру уже после входа узла в дерево сцены.
+	camera.current = true
+	camera.make_current()
+	camera.global_position = player.global_position + Vector3(0.0, 2.45, 5.8)
+	camera.look_at(player.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
 	player.can_move = false
 
 func _build_ui() -> void:
