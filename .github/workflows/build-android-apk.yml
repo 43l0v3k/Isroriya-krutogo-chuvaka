@@ -79,6 +79,7 @@ jobs:
       - name: Import project and validate scripts
         run: |
           godot --headless --editor --path reboot_game --quit
+          godot --headless --path reboot_game --quit-after 5
 
       - name: Inspect Android export configuration
         run: |
